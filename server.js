@@ -34,7 +34,7 @@ app.get("/api/download", (req,res) => {
   const id = crypto.randomBytes(12).toString("hex");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(),"snapload-"));
   const output = path.join(dir, id + ".%(ext)s");
-  const args = ["-m","yt_dlp","--no-playlist","--no-warnings","--no-progress","--max-filesize","500M","-f","best[ext=mp4]/best","--merge-output-format","mp4","-o",output,url];
+  const args = ["-m","yt_dlp","--no-playlist","--no-warnings","--no-progress","--max-filesize","500M","-f","best[ext=mp4]/best","-o",output,url];
   const child = spawn("python3", args, { stdio:["ignore","ignore","pipe"] });
   let err = "";
   child.stderr.on("data", chunk => { err += chunk.toString(); if (err.length > 5000) err = err.slice(-5000); });
