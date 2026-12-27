@@ -1,1 +1,8 @@
-{"name":"snapload","version":"1.0.0","private":true,"description":"SnapLoad static video link helper","scripts":{"start":"node server.js"}}
+{
+  "name": "snapload",
+  "version": "2.0.0",
+  "private": true,
+  "description": "SnapLoad public video downloader for supported links",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "express": "^4.21.2" }
+}
