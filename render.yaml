@@ -3,7 +3,7 @@ services:
     name: snapload
     runtime: node
     plan: free
-    buildCommand: apt-get update && apt-get install -y ffmpeg && npm install && pip3 install yt-dlp
+    buildCommand: npm install && pip3 install yt-dlp
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
