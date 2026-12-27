@@ -1,66 +1,9 @@
-// script.js
-// Handles the button click, sends the URL to the backend, shows the response.
-
-const urlInput = document.getElementById("videoUrl");
-const ownPermissionEl = document.getElementById("ownPermission");
-const downloadBtn = document.getElementById("downloadBtn");
-const resultEl = document.getElementById("result");
-
-downloadBtn.addEventListener("click", async () => {
-  const url = urlInput.value.trim();
-
-  if (!url) {
-    resultEl.textContent = "Please enter a URL.";
-    resultEl.style.color = "red";
-    return;
-  }
-
-  // Require the checkbox to be ticked before even contacting the server
-  if (!ownPermissionEl.checked) {
-    resultEl.textContent = "Please confirm you own this video or have permission to download it.";
-    resultEl.style.color = "red";
-    return;
-  }
-
-  resultEl.textContent = "Downloading... this may take a moment.";
-  resultEl.style.color = "black";
-
-  try {
-    // Send the URL + confirmation to our backend's /download endpoint
-    const response = await fetch("/download", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url, ownPermission: ownPermissionEl.checked })
-    });
-
-    // If something went wrong, the server responds with JSON
-    const contentType = response.headers.get("Content-Type") || "";
-    if (!response.ok || contentType.includes("application/json")) {
-      const data = await response.json();
-      resultEl.textContent = `❌ ${data.message}`;
-      resultEl.style.color = "red";
-      return;
-    }
-
-    // Otherwise the response body IS the video file — trigger a browser download
-    const blob = await response.blob();
-
-    // Try to read the filename the server suggested
-    const disposition = response.headers.get("Content-Disposition") || "";
-    const match = disposition.match(/filename="?([^"]+)"?/);
-    const filename = match ? match[1] : "video";
-
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-
-    resultEl.textContent = "✅ Download complete.";
-    resultEl.style.color = "green";
-  } catch (err) {
-    resultEl.textContent = "❌ Network or server error.";
-    resultEl.style.color = "red";
-  }
-});
+const sites=[["YouTube",["youtube.com","youtu.be"],"▶","Your uploads: YouTube Studio"],["TikTok",["tiktok.com"],"♪","Use Save video when enabled"],["Instagram",["instagram.com"],"◎","Your content: Accounts Center export"],["Facebook",["facebook.com","fb.watch"],"f","Your content: Download your information"],["X / Twitter",["x.com","twitter.com"],"𝕏","Use platform-provided options"],["Pinterest",["pinterest.com","pin.it"],"P","Use available creator options"],["Reddit",["reddit.com","redd.it"],"r","Use Reddit’s available options"],["Vimeo",["vimeo.com"],"v","Creator-enabled downloads"],["Dailymotion",["dailymotion.com","dai.ly"],"d","Use permitted download options"],["Twitch",["twitch.tv"],"▣","Manage your own VODs and clips"],["Snapchat",["snapchat.com"],"S","Export your own Memories"],["Threads",["threads.net"],"@","Export your own information"]];
+const grid=document.getElementById("platformsGrid");grid.innerHTML=sites.map(s=>'<div class="platform"><i>'+s[2]+'</i><span><strong>'+s[0]+'</strong><em>Link recognition</em></span></div>').join("");
+const input=document.getElementById("url"),status=document.getElementById("status"),result=document.getElementById("result");
+function match(raw){try{const u=new URL(raw);if(!["http:","https:"].includes(u.protocol))return null;const host=u.hostname.toLowerCase();return {u,site:sites.find(s=>s[1].some(d=>host===d||host.endsWith("."+d)))}}catch{return null}}
+function show(title,body,node){result.classList.remove("hidden");result.replaceChildren();const b=document.createElement("strong");b.textContent=title;const p=document.createElement("p");p.textContent=body;result.append(b,p);if(node)result.append(node)}
+document.getElementById("paste").onclick=async()=>{try{input.value=await navigator.clipboard.readText();status.textContent="Link pasted. Tap Identify link."}catch{input.focus();status.textContent="Clipboard unavailable — long-press the field and choose Paste."}};
+document.getElementById("analyze").onclick=()=>{result.classList.add("hidden");const raw=input.value.trim(),m=match(raw);if(!m){status.textContent="Enter a valid http:// or https:// URL.";return}if(!document.getElementById("permission").checked){status.textContent="Please confirm you own this content or have permission.";return}status.textContent="Link identified locally in your browser.";const direct=/\.(mp4|webm|mov|m4v)$/i.test(m.u.pathname);if(!m.site&&direct){const a=document.createElement("a");a.href="#";a.textContent="Try direct video download";a.onclick=async e=>{e.preventDefault();a.textContent="Preparing…";try{const r=await fetch(raw);if(!r.ok)throw Error();const blob=await r.blob();const obj=URL.createObjectURL(blob),d=document.createElement("a");d.href=obj;d.download="snapload-video";document.body.append(d);d.click();d.remove();setTimeout(()=>URL.revokeObjectURL(obj),30000);a.textContent="Download started"}catch{a.href=raw;a.target="_blank";a.rel="noopener";a.textContent="Open media link";status.textContent="Browser download blocked by source permissions or CORS. Try opening the original link."}};show("Direct media URL detected","A browser download may work if the host permits access. Only save media you are authorized to use.",a);return}const s=m.site;show((s?s[0]:"Unlisted website")+" link recognized",(s?s[3]+". ":"This source is not in the platform list. ")+"SnapLoad does not extract media or bypass platform controls. Use the official download/export option where available.");const a=document.createElement("a");a.href=m.u.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open original link ↗";result.append(a);try{const h=JSON.parse(localStorage.getItem("snapload-history")||"[]");h.unshift({url:raw,platform:s?s[0]:"Other",time:Date.now()});localStorage.setItem("snapload-history",JSON.stringify(h.slice(0,10)))}catch{}};
+document.getElementById("theme").onclick=()=>{document.body.classList.toggle("light");const light=document.body.classList.contains("light");document.getElementById("theme").textContent=light?"☾":"☼";try{localStorage.setItem("snapload-theme",light?"light":"dark")}catch{}};
+try{if(localStorage.getItem("snapload-theme")==="light"){document.body.classList.add("light");document.getElementById("theme").textContent="☾"}}catch{}document.getElementById("year").textContent=new Date().getFullYear();
